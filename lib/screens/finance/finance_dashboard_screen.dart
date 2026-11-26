@@ -6,6 +6,7 @@ import '../../models/finance.dart';
 import '../../services/finance_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/excel_download.dart';
 import 'finance_students_screen.dart';
 
 /// Finance overview: collection hero, four tappable tiles (each opens the matching student list with
@@ -142,6 +143,8 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
               children: [
                 BackButton(color: Colors.white),
                 Text('Finance', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                Spacer(),
+                ExcelButton(path: '/api/exports/finance', color: Colors.white),
               ],
             ),
             Padding(

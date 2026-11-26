@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api_client.dart';
 import '../../core/session.dart';
@@ -9,6 +10,8 @@ import '../../models/toppers.dart';
 import '../../services/lookup_service.dart';
 import '../../services/marks_service.dart';
 import '../../widgets/common.dart';
+import '../../widgets/rank_basis_switch.dart';
+import '../../widgets/subject_picker.dart';
 import '../../widgets/toppers_card.dart';
 import '../../widgets/app_dropdown.dart';
 
@@ -40,6 +43,14 @@ class _TopStudentsScreenState extends State<TopStudentsScreen> {
   int? _classId, _sectionId;
   TopStudentsResult? _result;
   int _view = 0; // 0 overall, 1 class-wise, 2 test-wise, 3 subject-wise
+  RankBasis _basis = RankBasis.classTotal;
+  int _request = 0;
+  static const _basisKey = 'topStudentsBasis';
+  String? _subject; // the subject picked in the Subject view; null = all subjects
+
+  /// The subjects that have a ranking for the chosen class / medium.
+  List<String> get _subjects => (_result?.subjectwiseTop5.entries.where((e) => e.value.isNotEmpty).map((e) => e.key.trim()).toList() ?? [])
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
   @override
   void initState() {
@@ -48,6 +59,8 @@ class _TopStudentsScreenState extends State<TopStudentsScreen> {
   }
 
   Future<void> _init() async {
+    // the last choice is remembered on this phone
+    _basis = RankBasis.fromApi((await SharedPreferences.getInstance()).getString(_basisKey));
     try {
       final classes = await _lookup.getClasses();
       final sections = await _lookup.getSections();
@@ -60,13 +73,27 @@ class _TopStudentsScreenState extends State<TopStudentsScreen> {
   }
 
   Future<void> _load() async {
+    final request = ++_request;
     setState(() { _loading = true; _error = null; });
     try {
-      final r = await _marks.getTopStudents(classId: _classId, sectionId: _sectionId);
-      if (mounted) setState(() { _result = r; _loading = false; });
+      final r = await _marks.getTopStudents(classId: _classId, sectionId: _sectionId, basis: _basis.apiValue);
+      // a slower answer for a choice that is no longer selected is dropped
+      if (mounted && request == _request) {
+        setState(() {
+          _result = r;
+          _loading = false;
+          if (!_subjects.contains(_subject)) _subject = null; // the new class may not have that subject
+        });
+      }
     } on ApiException catch (e) {
-      if (mounted) setState(() { _error = e.message; _loading = false; });
+      if (mounted && request == _request) setState(() { _error = e.message; _loading = false; });
     }
+  }
+
+  void _setBasis(RankBasis b) {
+    setState(() => _basis = b);
+    SharedPreferences.getInstance().then((p) => p.setString(_basisKey, b.apiValue));
+    _load();
   }
 
   TopperSection _section(List<TopStudentRow> rows) => TopperSection(
@@ -79,6 +106,8 @@ class _TopStudentsScreenState extends State<TopStudentsScreen> {
                   totalObtained: r.totalObtained,
                   totalMax: r.totalMax,
                   isMe: false,
+                  // a class-wise list is one class; the others can mix classes, so each name says which
+                  detail: _view == 1 ? null : r.classLabel,
                 ))
             .toList(),
       );
@@ -136,6 +165,12 @@ class _TopStudentsScreenState extends State<TopStudentsScreen> {
               ),
             ),
           ),
+          // A single test's ranking is the same either way, so the choice is not shown there.
+          if (_view != 2)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: RankBasisSwitch(value: _basis, onChanged: _setBasis),
+            ),
           Expanded(child: _body()),
         ],
       ),
@@ -165,8 +200,15 @@ class _TopStudentsScreenState extends State<TopStudentsScreen> {
     if (groups.values.every((v) => v.isEmpty)) {
       return const EmptyState(message: 'No marks recorded for this selection yet.', icon: Icons.emoji_events_outlined);
     }
+    // Subject view: one subject picked = only its Top 5.
+    if (_view == 3 && _subject != null) entries.retainWhere((e) => e.key.trim() == _subject);
+    if (_view == 3) entries.sort((a, b) => a.key.trim().toLowerCase().compareTo(b.key.trim().toLowerCase()));
     return Column(children: [
-      ListSearchField(controller: _search, onChanged: (v) => setState(() => _q = v), hint: 'Search student, class, test or subject...'),
+      if (_view == 3) SubjectPicker(subjects: _subjects, selected: _subject, onSelected: (s) => setState(() => _subject = s)),
+      ListSearchField(
+          controller: _search,
+          onChanged: (v) => setState(() => _q = v),
+          hint: _view == 3 && _subject != null ? 'Search student...' : 'Search student, class, test or subject...'),
       Expanded(child: entries.isEmpty ? const EmptyState(message: 'Nothing matches your search.', icon: Icons.search_off_rounded) : _toppersList(entries)),
     ]);
   }
@@ -180,10 +222,9 @@ class _TopStudentsScreenState extends State<TopStudentsScreen> {
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) {
           final e = entries[i];
-          final cls = _view == 0 ? e.value.first.classLabel : null;
           return ToppersCard(
-            title: _view == 0 ? 'Top 5 — all tests combined' : e.key.trim(),
-            subtitle: cls,
+            title: _view == 0 ? 'Top 5 — all tests combined' : _view == 3 ? '${e.key.trim()} — Top 5' : e.key.trim(),
+            subtitle: _view == 3 && _classId == null ? 'All classes · choose a Class above for one class' : null,
             section: _section(e.value),
           );
         },

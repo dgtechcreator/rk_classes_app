@@ -92,8 +92,15 @@ class FollowupStudent {
   final int id;
   final String name, admissionNo, group;
   final List<(String, String)> phones;
+  /// [totalFees] is the fee before discount.
   final double balance, totalFees, collected;
   final List<(FollowupEntry, bool)> history;
+
+  /// Balance is fee - collected - discount, so this is the discount given.
+  double get discount => totalFees - collected - balance;
+
+  /// The total shown everywhere else (Finance list, reminders): the fee after discount.
+  double get netFees => totalFees - discount;
 }
 
 class FeeFollowupService {
@@ -156,8 +163,11 @@ class FeeFollowupService {
   Future<void> delete(int id) async => _client.post('/api/fee-followups/$id/delete');
 
   /// A link that downloads the Excel file (CSV). It opens outside the app, so the token travels in the link (same as the PDFs).
-  String exportUrl({String? q, String? status, String? outcome, DateTime? from, DateTime? to}) {
+  String exportUrl({String? q, String? status, String? outcome, DateTime? from, DateTime? to, String? className, String? sectionName, String? batchName}) {
     final p = _q(q: q, status: status, outcome: outcome, from: from, to: to).map((k, v) => MapEntry(k, v.toString()));
+    for (final e in {'className': className, 'sectionName': sectionName, 'batchName': batchName}.entries) {
+      if (e.value != null && e.value!.isNotEmpty) p[e.key] = e.value!;
+    }
     p['token'] = _client.token ?? '';
     return Uri.parse('${ApiConfig.baseUrl}/api/fee-followups/export').replace(queryParameters: p).toString();
   }

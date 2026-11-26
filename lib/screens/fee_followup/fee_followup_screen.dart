@@ -8,6 +8,7 @@ import '../../core/api_client.dart';
 import '../../services/fee_followup_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_dropdown.dart';
+import '../../widgets/class_groups.dart';
 import '../../widgets/common.dart';
 import 'followup_student_screen.dart';
 
@@ -32,7 +33,9 @@ Color statusColor(String s) => switch (s) {
 /// Fee follow-up summary: every student with pending fees or a follow-up, the latest follow-up (who, when, what), the next date
 /// and the status. Tap a student for the full history and to add a follow-up. The top-right button exports Excel.
 class FeeFollowupScreen extends StatefulWidget {
-  const FeeFollowupScreen({super.key});
+  /// With [className] the screen shows only that class + medium (opened from a card of the batch-wise view).
+  const FeeFollowupScreen({super.key, this.className, this.sectionName});
+  final String? className, sectionName;
   @override
   State<FeeFollowupScreen> createState() => _FeeFollowupScreenState();
 }
@@ -42,10 +45,22 @@ class _FeeFollowupScreenState extends State<FeeFollowupScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
   FollowupSummary? _data;
-  String? _status, _outcome;
+  String? _status, _outcome, _batch;
   DateTime? _from, _to;
   bool _loading = true;
   String? _error;
+  late bool _byClass = widget.className == null;
+
+  bool get _oneClass => widget.className != null;
+
+  /// The rows of this screen's class (all rows on the main screen).
+  List<FollowupRow> get _classRows {
+    final rows = _data?.rows ?? const <FollowupRow>[];
+    if (!_oneClass) return rows;
+    return rows.where((r) => r.className.trim() == widget.className && r.sectionName.trim() == (widget.sectionName ?? '')).toList();
+  }
+
+  List<FollowupRow> get _shown => _classRows.where((r) => _batch == null || r.batchName.trim() == _batch).toList();
 
   @override
   void initState() {
@@ -71,7 +86,8 @@ class _FeeFollowupScreenState extends State<FeeFollowupScreen> {
   }
 
   Future<void> _export() async {
-    final url = _service.exportUrl(q: _search.text, status: _status, outcome: _outcome, from: _from, to: _to);
+    final url = _service.exportUrl(q: _search.text, status: _status, outcome: _outcome, from: _from, to: _to,
+        className: widget.className, sectionName: widget.sectionName, batchName: _batch);
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     if (!ok && mounted) showSnack(context, 'Could not open the Excel file.', isError: true);
   }
@@ -99,12 +115,30 @@ class _FeeFollowupScreenState extends State<FeeFollowupScreen> {
     final d = _data;
     final money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
     final fmt = DateFormat('d MMM yyyy');
+    final shown = _shown;
+    int count(String status, int all) => _oneClass ? shown.where((r) => r.status == status).length : all;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fee Follow-up'),
+        title: Text(_oneClass ? classTitle(widget.className!, widget.sectionName ?? '') : 'Fee Follow-up'),
         actions: [IconButton(icon: const Icon(Icons.file_download_outlined), tooltip: 'Export to Excel', onPressed: _export)],
       ),
       body: Column(children: [
+        if (!_oneClass)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: true, icon: Icon(Icons.account_tree_outlined), label: Text('Batch wise')),
+                  ButtonSegment(value: false, icon: Icon(Icons.list_rounded), label: Text('All students')),
+                ],
+                selected: {_byClass},
+                onSelectionChanged: (v) => setState(() => _byClass = v.first),
+              ),
+            ),
+          ),
+        if (_oneClass) BatchChips(batches: batchesOf(_classRows, (r) => r.batchName), selected: _batch, onSelected: (b) => setState(() => _batch = b)),
         ListSearchField(
           controller: _search,
           onChanged: (_) { _debounce?.cancel(); _debounce = Timer(const Duration(milliseconds: 400), _load); },
@@ -114,11 +148,11 @@ class _FeeFollowupScreenState extends State<FeeFollowupScreen> {
           height: 44,
           child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
             _chip('All', null),
-            _chip('Overdue${d == null ? '' : ' (${d.overdue})'}', 'Overdue'),
-            _chip('Due today${d == null ? '' : ' (${d.today})'}', 'Today'),
-            _chip('Upcoming${d == null ? '' : ' (${d.upcoming})'}', 'Upcoming'),
-            _chip('No next date${d == null ? '' : ' (${d.noNextDate})'}', 'NoNextDate'),
-            _chip('Not followed${d == null ? '' : ' (${d.notFollowed})'}', 'NotFollowed'),
+            _chip('Overdue${d == null ? '' : ' (${count('Overdue', d.overdue)})'}', 'Overdue'),
+            _chip('Due today${d == null ? '' : ' (${count('Today', d.today)})'}', 'Today'),
+            _chip('Upcoming${d == null ? '' : ' (${count('Upcoming', d.upcoming)})'}', 'Upcoming'),
+            _chip('No next date${d == null ? '' : ' (${count('NoNextDate', d.noNextDate)})'}', 'NoNextDate'),
+            _chip('Not followed${d == null ? '' : ' (${count('NotFollowed', d.notFollowed)})'}', 'NotFollowed'),
           ]),
         ),
         Padding(
@@ -148,7 +182,7 @@ class _FeeFollowupScreenState extends State<FeeFollowupScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('${d.rows.length} students · balance ${money.format(d.totalBalance)}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              child: Text('${shown.length} students · balance ${money.format(_balance(shown))}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             ),
           ),
         Expanded(
@@ -158,17 +192,45 @@ class _FeeFollowupScreenState extends State<FeeFollowupScreen> {
                   ? ErrorView(message: _error!, onRetry: _load)
                   : RefreshIndicator(
                       onRefresh: _load,
-                      child: d == null || d.rows.isEmpty
+                      child: shown.isEmpty
                           ? ListView(children: const [SizedBox(height: 60), EmptyState(message: 'No students found.', icon: Icons.phone_in_talk_outlined)])
-                          : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                              itemCount: d.rows.length,
-                              itemBuilder: (_, i) => _tile(d.rows[i], money),
-                            ),
+                          : _byClass
+                              ? _classCards(shown, money)
+                              : ListView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                                  itemCount: shown.length,
+                                  itemBuilder: (_, i) => _tile(shown[i], money),
+                                ),
                     ),
         ),
       ]),
     );
+  }
+
+  double _balance(List<FollowupRow> rows) => rows.fold(0, (a, r) => a + (r.balance > 0 ? r.balance : 0));
+
+  /// Batch wise: one card per class + medium, as in Fee Structure.
+  Widget _classCards(List<FollowupRow> rows, NumberFormat money) {
+    return ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 24), children: [
+      for (final g in groupByClass(rows, (r) => r.className, (r) => r.sectionName))
+        ClassGroupCard(
+          title: g.title,
+          subtitle: [
+            '${g.rows.length} students',
+            if (batchesOf(g.rows, (r) => r.batchName).length > 1) batchesOf(g.rows, (r) => r.batchName).join(', '),
+          ].join(' · '),
+          pills: [
+            ('Balance ${money.format(_balance(g.rows))}', AppColors.danger),
+            if (g.rows.any((r) => r.status == 'Overdue' || r.status == 'Today'))
+              ('Call now ${g.rows.where((r) => r.status == 'Overdue' || r.status == 'Today').length}', AppColors.warning),
+            if (g.rows.any((r) => r.status == 'NotFollowed')) ('Not followed ${g.rows.where((r) => r.status == 'NotFollowed').length}', AppColors.textSecondary),
+          ],
+          onTap: () async {
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => FeeFollowupScreen(className: g.className, sectionName: g.sectionName)));
+            if (mounted) _load();
+          },
+        ),
+    ]);
   }
 
   Widget _tile(FollowupRow r, NumberFormat money) {

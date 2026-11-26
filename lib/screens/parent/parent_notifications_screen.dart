@@ -58,6 +58,7 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
       ActivityGroup.fees => data.shows('fees'),
       ActivityGroup.lectures => data.shows('lectures'),
       ActivityGroup.notes => data.shows('notes'),
+      ActivityGroup.study => true,
       ActivityGroup.wishes => true,
     };
   }
@@ -108,7 +109,7 @@ class _ParentNotificationsScreenState extends State<ParentNotificationsScreen> {
                       _ChipRow(
                         children: [
                           _FilterChip(label: 'All', selected: _group == null, onTap: () => setState(() => _group = null)),
-                          for (final g in ActivityGroup.values.where((g) => (g != ActivityGroup.wishes || _items.any((a) => a.look.group == g)) && _sectionOn(g)))
+                          for (final g in ActivityGroup.values.where((g) => ((g != ActivityGroup.wishes && g != ActivityGroup.study) || _items.any((a) => a.look.group == g)) && _sectionOn(g)))
                             _FilterChip(label: g.label, selected: _group == g, onTap: () => setState(() => _group = g)),
                         ],
                       ),

@@ -97,10 +97,15 @@ class _FollowupStudentScreenState extends State<FollowupStudentScreen> {
                         Text('${s!.admissionNo} · ${s.group}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                         const SizedBox(height: 8),
                         Row(children: [
-                          _fig('Total fees', _money.format(s.totalFees), AppColors.textPrimary),
+                          _fig('Total fees', _money.format(s.netFees), AppColors.textPrimary),
                           _fig('Collected', _money.format(s.collected), AppColors.success),
                           _fig('Balance', _money.format(s.balance), s.balance > 0 ? AppColors.danger : AppColors.success),
                         ]),
+                        if (s.discount > 0.5)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text('Fee ${_money.format(s.totalFees)} − discount ${_money.format(s.discount)}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          ),
                         const SizedBox(height: 6),
                         for (final p in s.phones)
                           Row(children: [

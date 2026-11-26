@@ -147,13 +147,19 @@ class MarksService {
     );
   }
 
-  Future<TopStudentsResult> getTopStudents({int? yearId, int? classId, int? sectionId}) async {
+  /// [basis]: "class" = % out of all tests of the class, "batch" = out of the tests of the student's batch.
+  Future<TopStudentsResult> getTopStudents({int? yearId, int? classId, int? sectionId, String basis = 'class'}) async {
     final res = await _client.get('/api/marks/top-students', query: {
       if (yearId != null) 'yearId': yearId,
       if (classId != null) 'classId': classId,
       if (sectionId != null) 'sectionId': sectionId,
+      'basis': basis,
     });
     final data = res.data as Map<String, dynamic>;
+    // A server without this choice ignores it and ranks on the class total without saying so; don't show that as "batch".
+    if (basis == 'batch' && data['basis'] != 'batch') {
+      throw ApiException('"Batch tests" needs the website update. Please publish the latest web version.');
+    }
     List<TopStudentRow> list(dynamic v) => (v as List? ?? []).map((e) => TopStudentRow.fromJson(e as Map<String, dynamic>)).toList();
     Map<String, List<TopStudentRow>> dict(dynamic v) {
       final m = v as Map<String, dynamic>? ?? {};

@@ -12,6 +12,7 @@ import '../../services/teacher_payment_service.dart';
 import '../teacher_payment/teacher_payment_form_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/excel_download.dart';
 import '../../widgets/app_dropdown.dart';
 
 /// Expense list with filters + add/edit/delete — mirrors ExpensesController.Index.
@@ -51,6 +52,18 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
         'range' => _range == null ? 'Custom range' : '${DateFormat('dd MMM yyyy').format(_range!.start)} – ${DateFormat('dd MMM yyyy').format(_range!.end)}',
         _ => DateFormat('MMMM yyyy').format(_month),
       };
+
+  /// The period, search and category on screen, for the Excel download.
+  Map<String, Object?> _exportQuery() {
+    String d(DateTime x) => DateFormat('yyyy-MM-dd').format(x);
+    return {
+      'search': _searchCtrl.text,
+      'category': _categoryId,
+      if (_mode == 'all') 'all': true,
+      if (_mode == 'range') ...{'from': _range == null ? null : d(_range!.start), 'to': _range == null ? null : d(_range!.end)},
+      if (_mode == 'month') 'ym': DateFormat('yyyy-MM').format(_month),
+    };
+  }
 
   @override
   void initState() {
@@ -180,6 +193,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
       appBar: AppBar(
         title: Text('Expenses${_total > 0 ? ' ($_total)' : ''}'),
         actions: [
+          ExcelButton(path: '/api/exports/expenses', query: _exportQuery),
           IconButton(icon: Icon(Icons.date_range_outlined, color: _mode == 'range' ? AppColors.primary : null), tooltip: 'Custom date range', onPressed: _pickRange),
           PopupMenuButton<int>(
             icon: Icon(Icons.filter_list, color: _categoryId != null ? AppColors.primary : null),

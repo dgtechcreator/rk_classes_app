@@ -7,7 +7,9 @@ String _asString(dynamic v) => v?.toString() ?? '';
 /// One line of a class-toppers list — only a name, marks and percentage (parents never see other
 /// students' admission/roll numbers). Mirrors ParentToppersHelper on the server.
 class TopperRow {
-  TopperRow({required this.rank, required this.fullName, required this.percentage, required this.totalObtained, required this.totalMax, required this.isMe});
+  TopperRow({required this.rank, required this.fullName, required this.percentage, required this.totalObtained, required this.totalMax, required this.isMe, this.detail});
+  /// A small line under the name (class · medium · batch) where one list mixes several classes.
+  final String? detail;
   final int rank;
   final String fullName;
   final double percentage;

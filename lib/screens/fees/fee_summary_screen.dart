@@ -8,6 +8,7 @@ import '../../models/student.dart';
 import '../../services/fees_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/excel_download.dart';
 import 'receipt_screen.dart';
 
 /// Paginated fee payment history with search/month filter and delete — mirrors FeesController's
@@ -84,7 +85,9 @@ class _FeeSummaryScreenState extends State<FeeSummaryScreen> {
     final session = context.watch<Session>();
     final canEdit = session.isAdmin || session.hasPerm('fee_collect');
     return Scaffold(
-      appBar: AppBar(title: const Text('Payment History')),
+      appBar: AppBar(title: const Text('Payment History'), actions: [
+        ExcelButton(path: '/api/exports/payments', query: () => {'search': _searchCtrl.text, 'month': _month}),
+      ]),
       body: Column(
         children: [
           Padding(

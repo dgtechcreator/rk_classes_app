@@ -13,6 +13,7 @@ import '../../services/finance_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/contact_actions.dart';
+import '../../widgets/excel_download.dart';
 import '../fees/receipt_screen.dart';
 import '../students/student_detail_screen.dart';
 import 'fee_reminder_queue.dart';
@@ -257,7 +258,20 @@ class _FinanceStudentsScreenState extends State<FinanceStudentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(widget.title), actions: [
+        ExcelButton(
+          path: '/api/exports/finance-students',
+          query: () => {
+            'className': widget.className,
+            'batchName': widget.batchName,
+            'sectionName': widget.sectionName,
+            'anyBatch': widget.anyBatch,
+            'noMedium': widget.noMedium,
+            'status': _filter == FinanceFilter.all ? null : _filter.name,
+            'q': _query,
+          },
+        ),
+      ]),
       body: _loading
           ? const LoadingView()
           : _error != null

@@ -26,8 +26,25 @@ class MessageTemplateService {
     } on ApiException {
       // fall through to default
     }
+    if (category == 'OralTest') return _oralDefaults;
     return [_defaults[category] ?? _defaults['General']!];
   }
+
+  /// Offered for oral tests until the admin saves own ones in Masters → Templates ("Oral Test").
+  static final _oralDefaults = [
+    MessageTemplate(
+      templateId: 0, category: 'OralTest', title: 'Oral Test Not Given',
+      body: 'Dear Parent, {student} ({class}) could not give the oral test on {date}. Please ask your child to learn and revise at home. - {school}',
+    ),
+    MessageTemplate(
+      templateId: 0, category: 'OralTest', title: 'Oral Test Result',
+      body: 'Dear Parent, oral test of {student} ({class}) - Subject: {subject}, Topic: {topic}, Result: {result}, Marks: {marks}. - {school}',
+    ),
+    MessageTemplate(
+      templateId: 0, category: 'OralTest', title: 'Oral Test Reminder',
+      body: 'Dear Parent, there will be an oral test for {student} ({class}). Please make sure your child prepares well. - {school}',
+    ),
+  ];
 
   static final _defaults = {
     'Absent': MessageTemplate(

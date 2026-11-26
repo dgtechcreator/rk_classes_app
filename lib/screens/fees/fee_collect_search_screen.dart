@@ -6,6 +6,7 @@ import '../../core/api_client.dart';
 import '../../services/fees_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/excel_download.dart';
 import '../../widgets/person_card.dart';
 import 'fee_pay_screen.dart';
 import 'fee_summary_screen.dart';
@@ -61,6 +62,8 @@ class _FeeCollectSearchScreenState extends State<FeeCollectSearchScreen> {
       appBar: AppBar(
         title: const Text('Collect Fee'),
         actions: [
+          // all students with their fee position + every payment
+          const ExcelButton(path: '/api/exports/all-fees'),
           IconButton(
             icon: const Icon(Icons.receipt_long_outlined),
             tooltip: 'Payment History',
@@ -91,7 +94,17 @@ class _FeeCollectSearchScreenState extends State<FeeCollectSearchScreen> {
   Widget _buildBody() {
     if (_loading) return const LoadingView();
     if (_error != null) return ErrorView(message: _error!, onRetry: () => _search(_searchCtrl.text));
-    if (!_searched) return const EmptyState(message: 'Type at least 2 characters to search for a student.', icon: Icons.search);
+    if (!_searched) {
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: const [
+        EmptyState(message: 'Type at least 2 characters to search for a student.', icon: Icons.search),
+        SizedBox(height: 8),
+        ExcelDownloadTile(
+          path: '/api/exports/all-fees',
+          title: 'Download Excel - all students',
+          subtitle: 'Every student with fee, paid, balance and all payment records',
+        ),
+      ]);
+    }
     if (_results.isEmpty) return const EmptyState(message: 'No students found.', icon: Icons.person_off_outlined);
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),

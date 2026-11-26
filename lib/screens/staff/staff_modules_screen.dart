@@ -9,6 +9,7 @@ import '../expenses/expense_list_screen.dart';
 import '../faculty/faculty_list_screen.dart';
 import '../classrooms/classroom_screen.dart';
 import '../fee_followup/fee_followup_screen.dart';
+import '../study_followup/study_followup_screen.dart';
 import '../fee_structure/fee_structure_list_screen.dart';
 import '../teacher_attendance/my_attendance_log_screen.dart';
 import '../fees/fee_collect_search_screen.dart';
@@ -19,6 +20,7 @@ import '../students/student_list_screen.dart';
 import '../teacher_attendance/teacher_attendance_mark_screen.dart';
 import '../teacher_payment/teacher_payment_list_screen.dart';
 import '../attendance/attendance_mark_screen.dart';
+import '../marks/test_report_screen.dart';
 import '../marks/top_students_screen.dart';
 import '../notes/notes_list_screen.dart';
 import '../lectures/lecture_list_screen.dart';
@@ -71,6 +73,7 @@ final allModules = [
   ModuleDef('Students', Icons.groups_outlined, 'student_view', 'Academics', screenBuilder: (_) => const StudentListScreen()),
   ModuleDef('Attendance', Icons.event_available_outlined, 'attendance_entry', 'Academics', screenBuilder: (_) => const AttendanceMarkScreen()),
   ModuleDef('Marks', Icons.grade_outlined, 'marks_entry', 'Academics', screenBuilder: (_) => const MarksEntryScreen()),
+  ModuleDef('Test Reports', Icons.assessment_outlined, 'marks_report', 'Academics', screenBuilder: (_) => const TestReportScreen()),
   ModuleDef('Top Students', Icons.emoji_events_outlined, 'marks_topstudents', 'Academics', screenBuilder: (_) => const TopStudentsScreen()),
   ModuleDef('Notes & Papers', Icons.description_outlined, 'class_notes', 'Academics', screenBuilder: (_) => const NotesListScreen()),
   ModuleDef('Lecture Schedule', Icons.calendar_view_week_outlined, 'lecture_schedule', 'Academics', screenBuilder: (_) => const LectureListScreen()),
@@ -79,6 +82,7 @@ final allModules = [
   ModuleDef('My Lectures', Icons.menu_book_outlined, null, 'Academics',
       screenBuilder: (_) => const MyLecturesScreen(),
       visibleWhen: (s) => !s.isAdmin && s.roleName.toLowerCase().contains('teacher')),
+  ModuleDef('Study Follow-up', Icons.menu_book_outlined, 'study_followup', 'Academics', screenBuilder: (_) => const StudyFollowupScreen()),
   ModuleDef('Discontinued', Icons.person_off_outlined, 'discontinued_students', 'Academics', screenBuilder: (_) => const DiscontinuedListScreen()),
   ModuleDef('Fees', Icons.payments_outlined, 'fee_collection', 'Finance', screenBuilder: (_) => const FeeCollectSearchScreen()),
   ModuleDef('Fee Structure', Icons.account_tree_outlined, 'fee_structure', 'Finance', screenBuilder: (_) => const FeeStructureListScreen()),

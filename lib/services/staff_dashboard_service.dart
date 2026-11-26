@@ -26,11 +26,17 @@ class StaffDashboardService {
     return (res.data as List).map((e) => AbsentStudent.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<({List<FeePayment> payments, double total})> getFeesThisMonth() async {
-    final res = await _client.get('/api/dashboard/fees-this-month');
+  /// Payments received in one calendar month (admin only).
+  Future<List<FeePayment>> getFeesOfMonth(DateTime month) async {
+    final res = await _client.get('/api/dashboard/fees-this-month?year=${month.year}&month=${month.month}');
     final data = res.data as Map<String, dynamic>;
-    final payments = (data['payments'] as List? ?? []).map((e) => FeePayment.fromJson(e as Map<String, dynamic>)).toList();
-    final total = data['total'] is num ? (data['total'] as num).toDouble() : payments.fold<double>(0, (a, p) => a + p.netAmount);
-    return (payments: payments, total: total);
+    // A server without the month filter ignores the parameters and sends the current month without saying which
+    // month it is; showing that under another month's name would be wrong, so stop here.
+    final now = DateTime.now();
+    final isCurrent = month.year == now.year && month.month == now.month;
+    if (!isCurrent && (data['year'] != month.year || data['month'] != month.month)) {
+      throw ApiException('Older months need the website update. Please publish the latest web version.');
+    }
+    return (data['payments'] as List? ?? []).map((e) => FeePayment.fromJson(e as Map<String, dynamic>)).toList();
   }
 }

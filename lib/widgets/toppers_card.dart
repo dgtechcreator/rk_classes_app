@@ -95,6 +95,7 @@ class ToppersCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(t.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                if (t.detail != null && t.detail!.isNotEmpty) Text(t.detail!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
                 if (t.isMe) const Text('Your child', style: TextStyle(color: AppColors.success, fontSize: 11, fontWeight: FontWeight.w700)),
               ],
             ),

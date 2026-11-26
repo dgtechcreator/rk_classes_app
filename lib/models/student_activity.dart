@@ -43,7 +43,7 @@ class StudentActivity {
 }
 
 /// The four groups a parent can filter by.
-enum ActivityGroup { attendance, marks, fees, lectures, notes, wishes }
+enum ActivityGroup { attendance, marks, fees, lectures, notes, study, wishes }
 
 extension ActivityGroupLabel on ActivityGroup {
   String get label => switch (this) {
@@ -52,6 +52,7 @@ extension ActivityGroupLabel on ActivityGroup {
         ActivityGroup.fees => 'Fees',
         ActivityGroup.lectures => 'Lectures',
         ActivityGroup.notes => 'Notes',
+        ActivityGroup.study => 'Study',
         ActivityGroup.wishes => 'Wishes & notices',
       };
 }
@@ -78,6 +79,7 @@ class ActivityLook {
         'birthday' => const ActivityLook(Icons.cake_rounded, Color(0xFFDB2777), Color(0xFFFCE7F3), ActivityGroup.wishes),
         'holiday' => const ActivityLook(Icons.beach_access_rounded, Color(0xFFB45309), AppColors.warningSoft, ActivityGroup.attendance),
         'notice' => const ActivityLook(Icons.campaign_rounded, AppColors.primary, AppColors.primarySoft, ActivityGroup.wishes),
+        'study' => const ActivityLook(Icons.record_voice_over_rounded, AppColors.violet, AppColors.violetSoft, ActivityGroup.study),
         'lecture_done' => const ActivityLook(Icons.task_alt_rounded, AppColors.success, AppColors.successSoft, ActivityGroup.lectures),
         _ => const ActivityLook(Icons.notifications_rounded, AppColors.textSecondary, AppColors.borderNeutral, ActivityGroup.attendance),
       };
